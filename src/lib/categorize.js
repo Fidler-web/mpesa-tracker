@@ -14,11 +14,14 @@ export const RULES = [
 ]
 
 // Types that map to one category no matter who the payee is.
+// Types that map to one category no matter who the payee is.
 const BY_TYPE = {
   received: 'Income',
   airtime: 'Airtime & data',
   withdraw: 'Cash withdrawal',
   fuliza: 'Fuliza fees',
+  mshwari_out: 'Transfers',
+  mshwari_in: 'Transfers',
 }
 
 export function categorize(tx) {
@@ -35,9 +38,12 @@ export function categorize(tx) {
   return 'Other'
 }
 
+// Types that are never spending. M-Shwari moves are still your own money.
+const NOT_SPENDING = ['received', 'unknown', 'mshwari_out', 'mshwari_in']
+
 // True for money going out. Fuliza only counts as spending through its fee.
 export function isExpense(tx) {
-  return tx.type !== 'received' && tx.type !== 'unknown'
+  return !NOT_SPENDING.includes(tx.type)
 }
 
 // Amount that counts as spent: the payment plus the transaction cost.

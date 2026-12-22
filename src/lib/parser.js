@@ -18,17 +18,33 @@ function to24h(s) {
   return `${pad(hh)}:${m}`
 }
 
-// Pasted text can hold many messages run together.
-// Each message starts with a 10-character code followed by "Confirmed".
+// Where a new message starts: M-Pesa code, bank "Ref:", or bank "Dear ..., you have sent".
+const START = /(?=[A-Z0-9]{10}\s+Confirmed|Ref:[A-Z0-9]+:\s*Dear|Dear [^,.]{1,60}, you have sent)/i
+
 export function splitMessages(raw) {
-  return raw
-    .split(/(?=[A-Za-z0-9]{10}\s+Confirmed)/)
-    .map((m) => m.trim())
-    .filter((m) => /^[A-Za-z0-9]{10}\s+Confirmed/.test(m))
+  return raw.split(START).map((m) => m.trim()).filter(Boolean)
+}
+// Bank SMS don't say "Confirmed", so they are read separately.
+function parseBank(t) {
+  const base = { account: null, balance: null, cost: 0, via: 'bank' }
+  let m = t.match(/You have received KES\s?([\d,]+(?:\.\d+)?) on your M-Pesa from (.+?) at (\d{1,2})-(\d{1,2})-(\d{4}) (\d{1,2}:\d{2} ?[AP]M).*?receipt number is:?\s*([A-Z0-9]{10})/i)
+  if (m) {
+    return { ...base, id: m[7], type: 'received', amount: money(m[1]), party: m[2],
+      date: isoDate(m[3], m[4], m[5]), time: to24h(m[6]) }
+  }
+  // This bank writes the date as month/day/year.
+  m = t.match(/you have sent Ksh\.?\s?([\d,]+(?:\.\d+)?) to (.+?) for (\S+) on (\d{1,2})\/(\d{1,2})\/(\d{4}) at (\d{2}:\d{2}).*?MPESA Ref\.?\s*([A-Z0-9]{10})/i)
+  if (m) {
+    return { ...base, id: m[8], type: 'paybill', amount: money(m[1]), party: m[2], account: m[3],
+      date: isoDate(m[5], m[4], m[6]), time: m[7] }
+  }
+  return null
 }
 
 export function parseMessage(text) {
   const t = clean(text)
+    const bank = parseBank(t)
+  if (bank) return bank
   const code = t.match(/^([A-Za-z0-9]{10})\s+Confirmed/)?.[1]
   if (!code) return null
 
@@ -51,13 +67,20 @@ export function parseMessage(text) {
     tx.time = to24h(dt[4])
   }
 
-  const bal = t.match(/New M-PESA balance is Ksh\s?([\d,]+\.\d{2})/i)
+    const bal = t.match(/M-PESA balance is Ksh\.?\s?([\d,]+\.\d{2})/i)
   if (bal) tx.balance = money(bal[1])
 
-  const cost = t.match(/Transaction cost,? Ksh\s?([\d,]+\.\d{2})/i)
+   const cost = t.match(/Transaction cost,? Ksh\.?\s?([\d,]+\.\d{2})/i)
   if (cost) tx.cost = money(cost[1])
 
   let m
+    // Money moved between your M-Pesa and M-Shwari.
+  if ((m = t.match(/Ksh\s?([\d,]+\.\d{2}) transferred (to|from) M-Shwari/i))) {
+    tx.type = m[2].toLowerCase() === 'to' ? 'mshwari_out' : 'mshwari_in'
+    tx.amount = money(m[1])
+    tx.party = 'M-Shwari'
+    return tx
+  }
 
   // Fuliza is a loan draw, not spending. Only the access fee is an expense.
   if ((m = t.match(/Fuliza M-PESA amount is Ksh\s?([\d,]+\.\d{2})/i))) {
@@ -112,5 +135,10 @@ export function parseMessage(text) {
 }
 
 export function parseMessages(raw) {
-  return splitMessages(raw).map(parseMessage).filter(Boolean)
+  const byId = new Map()
+  for (const tx of splitMessages(raw).map(parseMessage).filter(Boolean)) {
+    // Keep the M-Pesa copy, which has no "via" field and includes the balance.
+    if (!byId.has(tx.id) || !tx.via) byId.set(tx.id, tx)
+  }
+  return [...byId.values()]
 }

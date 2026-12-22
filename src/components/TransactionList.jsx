@@ -8,7 +8,11 @@ const ksh = (n) =>
 
 // Sort key like "2026-12-10 17:27". Fuliza has no date, so it sorts last.
 const sortKey = (tx) => `${tx.date ?? ''} ${tx.time ?? ''}`
-
+// Readable names for types that would otherwise show as code.
+const TYPE_LABELS = {
+  mshwari_out: 'To M-Shwari',
+  mshwari_in: 'From M-Shwari',
+}
 export default function TransactionList({ transactions }) {
   if (transactions.length === 0) {
     return (
@@ -34,7 +38,8 @@ export default function TransactionList({ transactions }) {
               <div className="min-w-0">
                 <p className="font-medium truncate">{tx.party ?? 'Fuliza'}</p>
                 <p className="text-sm text-gray-500">
-                  {tx.category} · {tx.type}
+                                  {tx.category} · {TYPE_LABELS[tx.type] ?? tx.type}
+                  {tx.via === 'bank' && ' · bank SMS'}
                 </p>
                 <p className="text-xs text-gray-400">{tx.date ?? 'No date'}</p>
               </div>
@@ -43,7 +48,7 @@ export default function TransactionList({ transactions }) {
                   {isIncome ? '+' : ''}
                   {ksh(tx.amount)}
                 </p>
-                {!isIncome && (
+                               {!isIncome && !TYPE_LABELS[tx.type] && (
                   <p className="text-xs text-gray-500">Spent {ksh(spentAmount(tx))}</p>
                 )}
               </div>
