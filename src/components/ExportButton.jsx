@@ -29,7 +29,10 @@ export default function ExportButton({ transactions }) {
   }
 
   return (
-    <button onClick={download} className="w-full h-12 px-6 border border-green-600 text-green-700 rounded-lg">
+    <button
+      onClick={download}
+      className="btn btn-outline w-full"
+    >
       Download for Excel
     </button>
   )

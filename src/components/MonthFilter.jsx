@@ -17,7 +17,7 @@ export default function MonthFilter({ transactions, month, onChange }) {
       aria-label="Month"
       value={month}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full h-12 px-3 bg-white border rounded-lg"
+      className="w-full h-12 px-3 bg-white border border-gray-300 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-green-600"
     >
       <option value="all">All months</option>
       {months.map((key) => (

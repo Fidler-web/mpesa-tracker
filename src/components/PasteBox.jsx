@@ -12,7 +12,7 @@ export default function PasteBox({ onParse, notice }) {
   }
 
   return (
-    <section className="bg-white rounded-lg shadow p-3 sm:p-4">
+    <section className="bg-white rounded-2xl shadow p-3 sm:p-4">
       <h2 className="font-semibold mb-2">Paste your M-Pesa messages</h2>
       {/* text-base keeps the font at 16px so iPhones don't zoom on focus */}
       <textarea
@@ -20,11 +20,11 @@ export default function PasteBox({ onParse, notice }) {
         onChange={(e) => setText(e.target.value)}
         rows={5}
         placeholder="Paste one or many messages here"
-        className="w-full border border-gray-300 rounded-lg p-3 text-base"
+        className="w-full border border-gray-300 rounded-xl p-3 text-base focus:outline-none focus:ring-2 focus:ring-green-600"
       />
       <button
         onClick={handleClick}
-        className="mt-2 w-full sm:w-auto h-12 px-6 bg-green-600 text-white font-medium rounded-lg active:bg-green-700"
+        className="btn btn-primary mt-2 w-full sm:w-auto"
       >
         Parse
       </button>
