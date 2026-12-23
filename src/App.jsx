@@ -66,6 +66,7 @@ function App() {
             Clear all data
           </button>
         )}
+                <p className="text-center text-xs text-gray-400">© 2026 Fidler Macsabwa Mandala</p>
       </div>
     </div>
   )
