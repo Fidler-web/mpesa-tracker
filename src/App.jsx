@@ -1,4 +1,6 @@
 // src/App.jsx
+import ExportButton from './components/ExportButton'
+import MonthFilter from './components/MonthFilter'
 import { useEffect, useState } from 'react'
 import { parseMessages } from './lib/parser'
 import { addCategories } from './lib/categorize'
@@ -14,7 +16,8 @@ function App() {
   // Categories are recalculated on load so edits to the rules apply to saved data.
   const [transactions, setTransactions] = useState(() => addCategories(loadTransactions()))
   const [notice, setNotice] = useState('')
-
+  const [month, setMonth] = useState('all')
+  const shown = month === 'all' ? transactions : transactions.filter((tx) => tx.date?.startsWith(month))
   useEffect(() => {
     saveTransactions(transactions)
   }, [transactions])
@@ -36,6 +39,7 @@ function App() {
     const skipped = parsed.length - unknownCount - added
 
     setTransactions([...byId.values()])
+          setMonth('all')
     setNotice(
       `Added ${added}, skipped ${skipped} duplicate(s), ${unknownCount} not recognised.`
     )
@@ -44,6 +48,7 @@ function App() {
   function handleClear() {
     if (window.confirm('Delete all saved transactions?')) {
       setTransactions([])
+            setMonth('all')
       setNotice('')
     }
   }
@@ -54,10 +59,11 @@ function App() {
         <h1 className="text-xl sm:text-2xl font-bold text-green-600">M-Pesa Tracker</h1>
         <PasteBox onParse={handleParse} notice={notice} />
         <AlertInbox transactions={transactions} />
-        {transactions.length > 0 && <SummaryCards transactions={transactions} />}
-        <Charts transactions={transactions} />
-        <Unrecognised transactions={transactions} />
-        <TransactionList transactions={transactions.filter((tx) => tx.type !== 'unknown')} />
+                <MonthFilter transactions={transactions} month={month} onChange={setMonth} />
+                {shown.length > 0 && <SummaryCards transactions={shown} />}
+        <Charts transactions={shown} />
+        <TransactionList transactions={shown.filter((tx) => tx.type !== 'unknown')} />
+                  <ExportButton transactions={shown} />
         {transactions.length > 0 && (
           <button
             onClick={handleClear}
