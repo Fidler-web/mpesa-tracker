@@ -19,7 +19,8 @@ function to24h(s) {
 }
 
 // Where a new message starts: M-Pesa code, bank "Ref:", or bank "Dear ..., you have sent".
-const START = /(?=[A-Z0-9]{10}\s+Confirmed|Ref:[A-Z0-9]+:\s*Dear|Dear [^,.]{1,60}, you have sent)/i
+// Also split on blank lines and on other "Dear ...," bank messages.
+const START = /\n\s*\n|(?=[A-Z0-9]{10}\s+Confirmed|Ref:[A-Z0-9]+:\s*Dear|(?<!Ref:[A-Z0-9]+:\s*)Dear [^,.]{1,60},)/i
 
 export function splitMessages(raw) {
   return raw.split(START).map((m) => m.trim()).filter(Boolean)
@@ -131,12 +132,19 @@ export function parseMessage(text) {
     return tx
   }
 
-  return tx // type stays "unknown" for message formats the parser doesn't match
+   return { ...tx, raw: t } // unknown format: keep the text so it can be shown
 }
 
 export function parseMessages(raw) {
   const byId = new Map()
-  for (const tx of splitMessages(raw).map(parseMessage).filter(Boolean)) {
+    for (const chunk of splitMessages(raw)) {
+    let tx = parseMessage(chunk)
+    if (!tx) {
+      // Keep unread text only if it mentions an amount.
+      if (!/(Ksh|KES)\.?\s?\d/i.test(chunk)) continue
+      const text = clean(chunk)
+      tx = { id: text, type: 'unknown', amount: 0, cost: 0, party: null, date: null, raw: text }
+    }
     // Keep the M-Pesa copy, which has no "via" field and includes the balance.
     if (!byId.has(tx.id) || !tx.via) byId.set(tx.id, tx)
   }
