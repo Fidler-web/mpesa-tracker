@@ -1,4 +1,5 @@
 // src/App.jsx
+import StatementUpload from './components/StatementUpload'
 import ThemeToggle from './components/ThemeToggle'
 import Backup from './components/Backup'
 import ExportButton from './components/ExportButton'
@@ -24,8 +25,11 @@ function App() {
     saveTransactions(transactions)
   }, [transactions])
 
-  function handleParse(raw) {
-    const parsed = parseMessages(raw)
+    function handleParse(raw) {
+    addTransactions(parseMessages(raw))
+  }
+
+  function addTransactions(parsed) {
     const byId = new Map(transactions.map((tx) => [tx.id, tx]))
     let added = 0
     let unknownCount = 0
@@ -78,6 +82,7 @@ function App() {
           <ThemeToggle />
         </header>
         <PasteBox onParse={handleParse} notice={notice} />
+                <StatementUpload onImport={addTransactions} />
         <AlertInbox transactions={transactions} />
                 <MonthFilter transactions={transactions} month={month} onChange={setMonth} />
                 {shown.length > 0 && <SummaryCards transactions={shown} />}
