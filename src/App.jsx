@@ -1,5 +1,5 @@
 // src/App.jsx
-import NetAlert from './components/NetAlert'
+import AlertInbox from "./components/AlertInbox";
 import { useEffect, useState } from 'react'
 import { parseMessages } from './lib/parser'
 import { addCategories } from './lib/categorize'
@@ -52,8 +52,7 @@ function App() {
       <div className="max-w-xl mx-auto px-3 py-4 space-y-4">
         <h1 className="text-xl sm:text-2xl font-bold text-green-600">M-Pesa Tracker</h1>
         <PasteBox onParse={handleParse} notice={notice} />
-        <NetAlert transactions={transactions} />
-        {transactions.length > 0 && <SummaryCards transactions={transactions} />}
+       <AlertInbox transactions={transactions} />
         <Charts transactions={transactions} />
         <TransactionList transactions={transactions} />
         {transactions.length > 0 && (
